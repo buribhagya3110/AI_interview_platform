@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Login — InterviewAI{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}"/>{% endblock %}
+
+{% block navbar %}{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+
+    <div class="auth-logo">
+      <div class="auth-logo-icon">🎯</div>
+      <div>
+        <div class="auth-logo-title">InterviewAI</div>
+        <div class="auth-logo-subtitle">Welcome back — let's keep practising</div>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form" novalidate>
+
+      <div class="form-group">
+        <label class="form-label" for="identifier">Email or Username</label>
+        <div class="input-icon-wrap">
+          <span class="icon-left">✉</span>
+          <input type="text" id="identifier" name="identifier"
+                 class="form-control"
+                 placeholder="you@example.com"
+                 value="{{ identifier or '' }}"
+                 required autocomplete="username"/>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <div class="input-icon-wrap">
+          <span class="icon-left">🔒</span>
+          <input type="password" id="password" name="password"
+                 class="form-control"
+                 placeholder="Enter your password"
+                 required autocomplete="current-password"/>
+          <span class="icon-toggle" onclick="togglePw('password', this)">👁</span>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-full btn-lg" style="margin-top:0.5rem">
+        Login →
+      </button>
+
+    </form>
+
+    <div class="auth-footer">
+      Don't have an account?
+      <a href="{{ url_for('auth.register') }}">Create one free</a>
+    </div>
+
+    <div style="text-align:center;margin-top:1rem">
+      <a href="{{ url_for('main.index') }}" style="font-size:0.8rem;color:var(--text-muted)">
+        ← Back to home
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+function togglePw(id, icon) {
+  const inp = document.getElementById(id);
+  inp.type = inp.type === "password" ? "text" : "password";
+  icon.textContent = inp.type === "password" ? "👁" : "🙈";
+}
+</script>
+{% endblock %}

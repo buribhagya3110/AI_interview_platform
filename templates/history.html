@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Interview History — InterviewAI{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}"/>
+{% endblock %}
+
+{% block content %}
+<div class="container section">
+
+  <!-- Page Header -->
+  <div class="dash-header">
+    <h1 class="dash-title">Interview History</h1>
+    <p class="dash-subtitle mt-1">
+      {{ interviews | length }} completed session{{ 's' if interviews | length != 1 }}
+    </p>
+  </div>
+
+  {% if interviews %}
+
+  <!-- Domain Filter Buttons -->
+  <div class="history-filters">
+    <button class="filter-btn active" data-filter="all">All</button>
+    {% set seen = [] %}
+    {% for iv in interviews %}
+      {% if iv.domain not in seen %}
+        {% set _ = seen.append(iv.domain) %}
+        <button class="filter-btn" data-filter="{{ iv.domain }}">{{ iv.domain }}</button>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  <!-- Table -->
+  <div style="background:var(--glass-bg);border:1px solid var(--glass-border);
+              border-radius:var(--radius-lg);overflow:hidden">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Domain</th>
+          <th>Difficulty</th>
+          <th>Overall</th>
+          <th>Technical</th>
+          <th>Communication</th>
+          <th>Confidence</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for iv in interviews %}
+        {% set s = iv.get('session_scores', {}) %}
+        {% set overall = s.get('avg_overall', 0) | int %}
+        <tr data-domain="{{ iv.domain }}">
+          <td style="color:var(--text-muted);font-size:0.82rem">{{ loop.index }}</td>
+          <td><span class="tag tag-blue">{{ iv.domain }}</span></td>
+          <td>
+            {% if iv.difficulty == 'Easy' %}
+              <span class="tag tag-green">Easy</span>
+            {% elif iv.difficulty == 'Medium' %}
+              <span class="tag tag-orange">Medium</span>
+            {% else %}
+              <span class="tag tag-red">Hard</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="score-badge {{ 'high' if overall >= 75 else ('mid' if overall >= 50 else 'low') }}">
+              {{ overall }}/100
+            </span>
+          </td>
+          <td style="color:var(--text-secondary)">{{ s.get('avg_technical',0) | int }}</td>
+          <td style="color:var(--text-secondary)">{{ s.get('avg_communication',0) | int }}</td>
+          <td style="color:var(--text-secondary)">{{ s.get('avg_confidence',0) | int }}</td>
+          <td style="color:var(--text-muted);font-size:0.82rem">
+            {{ iv.created_at.strftime('%d %b %Y') if iv.created_at else '—' }}
+          </td>
+          <td>
+            <div style="display:flex;gap:0.4rem">
+              <a href="{{ url_for('interview.results', interview_id=iv['_id']) }}"
+                 class="btn btn-secondary btn-sm">View</a>
+              <a href="{{ url_for('interview.download_report', interview_id=iv['_id']) }}"
+                 class="btn btn-secondary btn-sm" title="Download PDF">📄</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% else %}
+  <!-- Empty state -->
+  <div style="text-align:center;padding:5rem 1rem">
+    <div style="font-size:4rem;margin-bottom:1rem">📭</div>
+    <h2 style="margin-bottom:0.5rem">No interviews yet</h2>
+    <p class="text-muted mb-4">Complete your first practice session to see it here.</p>
+    <a href="{{ url_for('interview.new_interview') }}" class="btn btn-primary btn-lg">
+      Start Interview
+    </a>
+  </div>
+  {% endif %}
+
+</div>
+
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

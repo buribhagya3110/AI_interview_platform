@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} Error — InterviewAI{% endblock %}
+
+{% block content %}
+<div style="min-height:80vh;display:flex;align-items:center;justify-content:center;
+            text-align:center;padding:2rem">
+  <div>
+    <div style="font-size:5rem;margin-bottom:1rem">
+      {{ '🔍' if code == 404 else '💥' }}
+    </div>
+    <h1 style="font-size:6rem;font-weight:800;
+               background:linear-gradient(135deg,var(--accent),var(--neon-purple));
+               -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+               background-clip:text;line-height:1;margin-bottom:0.5rem">
+      {{ code }}
+    </h1>
+    <h2 style="margin-bottom:0.75rem">
+      {{ 'Page Not Found' if code == 404 else 'Server Error' }}
+    </h2>
+    <p class="text-muted mb-4" style="max-width:400px;margin:0 auto 2rem">
+      {{ message }}
+    </p>
+    <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap">
+      <a href="{{ url_for('main.index') }}" class="btn btn-primary">← Back to Home</a>
+      <a href="javascript:history.back()" class="btn btn-secondary">Go Back</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

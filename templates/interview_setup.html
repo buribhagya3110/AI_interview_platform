@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}New Interview — InterviewAI{% endblock %}
+
+{% block content %}
+<div class="container-md section">
+
+  <!-- Page Header -->
+  <div style="text-align:center;padding:2rem 0 2.5rem">
+    <div style="font-size:3rem;margin-bottom:0.75rem">🎯</div>
+    <h1 style="margin-bottom:0.5rem">Set Up Your Interview</h1>
+    <p>Choose a domain and difficulty level. We'll generate 5 tailored questions.</p>
+  </div>
+
+  <form method="POST" action="{{ url_for('interview.start_interview') }}" id="setupForm">
+
+    <!-- Domain Selection -->
+    <div class="glass-card mb-3">
+      <h3 style="margin-bottom:1.25rem">
+        📚 Select Domain
+      </h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:0.85rem">
+        {% set domain_icons = {
+          'Python': '🐍',
+          'Java': '☕',
+          'DBMS': '🗄️',
+          'Operating Systems': '💻',
+          'Computer Networks': '🌐',
+          'Machine Learning': '🤖',
+          'Web Development': '🕸️'
+        } %}
+        {% for domain in domains %}
+        <label class="domain-card" style="cursor:pointer">
+          <input type="radio" name="domain" value="{{ domain }}"
+                 {% if loop.first %}checked{% endif %}
+                 style="display:none" onchange="selectCard(this)"/>
+          <div class="domain-card-inner" data-domain="{{ domain }}"
+               style="padding:1.1rem 0.85rem;border-radius:var(--radius-md);
+                      border:2px solid var(--glass-border);background:var(--glass-bg);
+                      text-align:center;transition:all var(--transition);
+                      {% if loop.first %}border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow);{% endif %}">
+            <div style="font-size:1.6rem;margin-bottom:0.4rem">
+              {{ domain_icons.get(domain, '📖') }}
+            </div>
+            <div style="font-size:0.85rem;font-weight:600;color:var(--text-primary)">
+              {{ domain }}
+            </div>
+          </div>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Difficulty Selection -->
+    <div class="glass-card mb-4">
+      <h3 style="margin-bottom:1.25rem">⚡ Select Difficulty</h3>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem">
+        {% set diff_info = {
+          'Easy':   ('🟢', 'Great for beginners and warm-up sessions.', 'tag-green'),
+          'Medium': ('🟡', 'Standard interview difficulty, most common.', 'tag-orange'),
+          'Hard':   ('🔴', 'Senior-level questions, expect deep dives.', 'tag-red'),
+        } %}
+        {% for diff in difficulties %}
+        {% set icon, desc, tag_cls = diff_info[diff] %}
+        <label style="cursor:pointer">
+          <input type="radio" name="difficulty" value="{{ diff }}"
+                 {% if diff == 'Medium' %}checked{% endif %}
+                 style="display:none" onchange="selectDiff(this)"/>
+          <div class="diff-card" data-diff="{{ diff }}"
+               style="padding:1.25rem 1rem;border-radius:var(--radius-md);
+                      border:2px solid {{ 'var(--accent)' if diff == 'Medium' else 'var(--glass-border)' }};
+                      background:var(--glass-bg);text-align:center;
+                      transition:all var(--transition);
+                      {{ 'box-shadow:0 0 0 3px var(--accent-glow)' if diff == 'Medium' else '' }}">
+            <div style="font-size:1.8rem;margin-bottom:0.5rem">{{ icon }}</div>
+            <div style="font-size:1rem;font-weight:700;color:var(--text-primary);margin-bottom:0.35rem">
+              {{ diff }}
+            </div>
+            <div style="font-size:0.78rem;color:var(--text-muted);line-height:1.4">{{ desc }}</div>
+          </div>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Summary & Submit -->
+    <div class="glass-card" style="display:flex;align-items:center;justify-content:space-between;
+                                   flex-wrap:wrap;gap:1rem">
+      <div>
+        <p style="font-size:0.8rem;color:var(--text-muted);font-weight:700;
+                  text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px">
+          Session Summary
+        </p>
+        <p style="color:var(--text-primary);font-weight:600" id="summaryText">
+          5 Python · Medium questions
+        </p>
+        <p style="font-size:0.8rem;color:var(--text-muted);margin-top:2px">
+          Estimated time: ~15–20 minutes
+        </p>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg" id="startBtn">
+        🚀 Generate Questions
+      </button>
+    </div>
+
+  </form>
+</div>
+
+<script>
+  // Highlight selected domain card
+  function selectCard(radio) {
+    document.querySelectorAll('.domain-card-inner').forEach(el => {
+      el.style.borderColor = 'var(--glass-border)';
+      el.style.boxShadow   = 'none';
+    });
+    const card = radio.parentElement.querySelector('.domain-card-inner');
+    card.style.borderColor = 'var(--accent)';
+    card.style.boxShadow   = '0 0 0 3px var(--accent-glow)';
+    updateSummary();
+  }
+
+  function selectDiff(radio) {
+    document.querySelectorAll('.diff-card').forEach(el => {
+      el.style.borderColor = 'var(--glass-border)';
+      el.style.boxShadow   = 'none';
+    });
+    const card = radio.parentElement.querySelector('.diff-card');
+    card.style.borderColor = 'var(--accent)';
+    card.style.boxShadow   = '0 0 0 3px var(--accent-glow)';
+    updateSummary();
+  }
+
+  function updateSummary() {
+    const domain = document.querySelector('input[name="domain"]:checked')?.value || '—';
+    const diff   = document.querySelector('input[name="difficulty"]:checked')?.value || '—';
+    document.getElementById('summaryText').textContent =
+      `5 ${domain} · ${diff} questions`;
+  }
+
+  // Show loading when form submits
+  document.getElementById('setupForm').addEventListener('submit', () => {
+    const btn = document.getElementById('startBtn');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner" style="width:18px;height:18px;border-width:2px"></span> Generating…`;
+    Loading.show('Generating your interview questions…');
+  });
+</script>
+{% endblock %}

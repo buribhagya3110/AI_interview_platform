@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Results — InterviewAI{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}"/>
+{% endblock %}
+
+{% block content %}
+{% set scores = interview.get('session_scores', {}) %}
+{% set overall = scores.get('avg_overall', 0) | int %}
+{% set tech    = scores.get('avg_technical', 0) | int %}
+{% set comm    = scores.get('avg_communication', 0) | int %}
+{% set conf    = scores.get('avg_confidence', 0) | int %}
+
+<div class="container-md" style="padding-bottom:4rem">
+
+  <!-- ── Hero ─────────────────────────────────────────────────── -->
+  <div class="results-hero">
+    {% if overall >= 75 %}
+      <div style="font-size:3.5rem;margin-bottom:0.5rem">🏆</div>
+      <h1>Excellent Work!</h1>
+      <p class="mt-1 text-green" style="font-weight:600">You performed really well.</p>
+    {% elif overall >= 50 %}
+      <div style="font-size:3.5rem;margin-bottom:0.5rem">👍</div>
+      <h1>Good Effort!</h1>
+      <p class="mt-1" style="color:var(--neon-orange);font-weight:600">Keep practising to improve.</p>
+    {% else %}
+      <div style="font-size:3.5rem;margin-bottom:0.5rem">💪</div>
+      <h1>Keep Going!</h1>
+      <p class="mt-1 text-red" style="font-weight:600">Review the feedback and try again.</p>
+    {% endif %}
+
+    <div style="display:flex;align-items:center;gap:0.75rem;justify-content:center;
+                flex-wrap:wrap;margin-top:0.75rem">
+      <span class="tag tag-blue">{{ interview.domain }}</span>
+      <span class="tag {{ 'tag-green' if interview.difficulty == 'Easy' else ('tag-orange' if interview.difficulty == 'Medium' else 'tag-red') }}">
+        {{ interview.difficulty }}
+      </span>
+      <span class="tag" style="background:rgba(255,255,255,0.06);color:var(--text-muted)">
+        {{ interview.get('completed_at', '').strftime('%d %b %Y') if interview.get('completed_at') else '' }}
+      </span>
+    </div>
+  </div>
+
+  <!-- ── Score Breakdown ──────────────────────────────────────── -->
+  <div class="glass-card mb-3" style="text-align:center">
+    <h3 style="margin-bottom:1.5rem">Session Scores</h3>
+
+    <!-- Overall ring -->
+    <div style="display:flex;justify-content:center;margin-bottom:1.5rem">
+      <div id="overallRing" style="position:relative;display:flex;align-items:center;justify-content:center;width:150px;height:150px"></div>
+    </div>
+
+    <div class="score-breakdown-grid">
+      {% for label, val, color in [
+          ('Technical',     tech, 'var(--accent-light)'),
+          ('Communication', comm, 'var(--neon-purple)'),
+          ('Confidence',    conf, 'var(--neon-green)'),
+        ] %}
+      <div class="score-breakdown-item">
+        <div class="big-num" style="color:{{ color }}">{{ val }}</div>
+        <div class="label">{{ label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ── Radar Chart ───────────────────────────────────────────── -->
+  <div class="glass-card mb-3">
+    <h3 style="margin-bottom:1.25rem">Skills Radar</h3>
+    <div style="height:260px;position:relative">
+      <canvas id="radarChart"></canvas>
+    </div>
+  </div>
+
+  <!-- ── Question Breakdown ────────────────────────────────────── -->
+  <div class="glass-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;
+                flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem">
+      <h3>Question Breakdown</h3>
+      <a href="{{ url_for('interview.download_report', interview_id=interview_id) }}"
+         class="btn btn-primary btn-sm">
+        📄 Download PDF Report
+      </a>
+    </div>
+
+    {% for q in interview.get('questions', []) %}
+    {% set ev = q.get('evaluation') or {} %}
+    {% set q_overall = ev.get('overall_score', 0) | int %}
+
+    <div class="question-accordion">
+      <div class="accordion-header">
+        <span style="display:inline-flex;align-items:center;justify-content:center;
+                     width:28px;height:28px;border-radius:50%;
+                     background:linear-gradient(135deg,var(--accent),var(--accent-dark));
+                     font-weight:800;font-size:0.78rem;color:white;flex-shrink:0;margin-right:0.75rem">
+          {{ loop.index }}
+        </span>
+        <span class="q-title">{{ q.question_text | truncate(80) }}</span>
+        <span class="score-badge {{ 'high' if q_overall >= 75 else ('mid' if q_overall >= 50 else 'low') }}"
+              style="flex-shrink:0;margin-right:0.75rem">
+          {{ q_overall }}/100
+        </span>
+        <span class="chevron">▼</span>
+      </div>
+
+      <div class="accordion-body">
+        <!-- Full question -->
+        <p style="font-weight:600;color:var(--text-primary);margin-bottom:0.75rem">
+          {{ q.question_text }}
+        </p>
+
+        <!-- User's answer -->
+        <div style="padding:0.85rem 1rem;background:rgba(255,255,255,0.03);
+                    border-radius:var(--radius-sm);margin-bottom:1rem;
+                    border-left:3px solid var(--glass-border)">
+          <p style="font-size:0.75rem;font-weight:700;color:var(--text-muted);
+                    text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px">
+            Your Answer ({{ q.get('answer_type', 'typed') }})
+          </p>
+          <p style="font-size:0.9rem;color:var(--text-secondary)">
+            {{ q.get('user_answer', '(no answer provided)') or '(no answer provided)' }}
+          </p>
+        </div>
+
+        <!-- Scores row -->
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem;margin-bottom:1rem">
+          {% for lbl, val in [
+              ('Overall', ev.get('overall_score',0)),
+              ('Technical', ev.get('technical_score',0)),
+              ('Communication', ev.get('communication_score',0)),
+              ('Confidence', ev.get('confidence_score',0)),
+            ] %}
+          <div style="text-align:center;padding:0.75rem 0.5rem;
+                      background:rgba(255,255,255,0.03);border-radius:var(--radius-sm)">
+            <div style="font-family:var(--font-display);font-size:1.6rem;font-weight:800;
+                        color:{{ 'var(--neon-green)' if val|int >= 75 else ('var(--neon-orange, #fb923c)' if val|int >= 50 else 'var(--neon-red)') }}">
+              {{ val | int }}
+            </div>
+            <div style="font-size:0.7rem;font-weight:700;color:var(--text-muted);
+                        text-transform:uppercase;letter-spacing:0.04em">{{ lbl }}</div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Feedback -->
+        {% if ev.get('feedback') %}
+        <div style="padding:0.85rem 1rem;background:rgba(59,130,246,0.06);
+                    border-left:3px solid var(--accent);border-radius:0 var(--radius-sm) var(--radius-sm) 0;
+                    margin-bottom:1rem">
+          <p style="font-size:0.875rem;color:var(--text-secondary)">{{ ev.feedback }}</p>
+        </div>
+        {% endif %}
+
+        <!-- Strengths & Improvements -->
+        <div class="grid-2 gap-2">
+          <div>
+            <p style="font-size:0.8rem;font-weight:700;color:var(--neon-green);
+                      text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px">
+              ✓ Strengths
+            </p>
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:4px">
+              {% for s in ev.get('strengths', []) %}
+              <li style="font-size:0.85rem;color:var(--text-secondary)">✓ {{ s }}</li>
+              {% else %}
+              <li style="font-size:0.85rem;color:var(--text-muted)">—</li>
+              {% endfor %}
+            </ul>
+          </div>
+          <div>
+            <p style="font-size:0.8rem;font-weight:700;color:var(--neon-orange);
+                      text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px">
+              → Improvements
+            </p>
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:4px">
+              {% for s in ev.get('improvements', []) %}
+              <li style="font-size:0.85rem;color:var(--text-secondary)">→ {{ s }}</li>
+              {% else %}
+              <li style="font-size:0.85rem;color:var(--text-muted)">—</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+
+        <!-- Ideal answer hints -->
+        {% if ev.get('ideal_answer_hints') %}
+        <div style="margin-top:1rem;padding:0.85rem 1rem;background:rgba(167,139,250,0.06);
+                    border-left:3px solid var(--neon-purple);border-radius:0 var(--radius-sm) var(--radius-sm) 0">
+          <p style="font-size:0.75rem;font-weight:700;color:var(--neon-purple);
+                    text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px">
+            💡 Key Points for Ideal Answer
+          </p>
+          <p style="font-size:0.875rem;color:var(--text-secondary)">{{ ev.ideal_answer_hints }}</p>
+        </div>
+        {% endif %}
+
+      </div><!-- /accordion-body -->
+    </div><!-- /accordion -->
+    {% endfor %}
+  </div><!-- /glass-card -->
+
+  <!-- ── Action Buttons ────────────────────────────────────────── -->
+  <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:2rem;justify-content:center">
+    <a href="{{ url_for('interview.new_interview') }}" class="btn btn-primary btn-lg">
+      🔄 Practice Again
+    </a>
+    <a href="{{ url_for('interview.history') }}" class="btn btn-secondary btn-lg">
+      📋 View History
+    </a>
+    <a href="{{ url_for('interview.download_report', interview_id=interview_id) }}"
+       class="btn btn-secondary btn-lg">
+      📄 Download PDF
+    </a>
+  </div>
+
+</div><!-- /container-md -->
+
+<!-- Charts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  renderScoreRing('overallRing', {{ overall }}, 150);
+  renderRadarChart('radarChart', {{ tech }}, {{ comm }}, {{ conf }});
+});
+</script>
+{% endblock %}

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="AI-powered mock interview platform to ace your next tech interview"/>
+  <title>{% block title %}AI Interview Platform{% endblock %}</title>
+
+  <!-- Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>"/>
+
+  <!-- Global CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- ── Navigation ─────────────────────────────────────────── -->
+{% block navbar %}
+<nav class="navbar">
+  <a href="{{ url_for('main.index') }}" class="nav-brand">
+    <div class="brand-icon">🎯</div>
+    InterviewAI
+  </a>
+
+  <button id="menuToggle" style="display:none;background:none;border:none;color:var(--text-primary);font-size:1.4rem;cursor:pointer">☰</button>
+
+  <ul class="nav-links">
+    {% if current_user.logged_in %}
+      <li><a href="{{ url_for('main.dashboard') }}"
+             class="{{ 'active' if request.endpoint == 'main.dashboard' }}">Dashboard</a></li>
+      <li><a href="{{ url_for('interview.new_interview') }}"
+             class="{{ 'active' if 'interview' in request.endpoint }}">New Interview</a></li>
+      <li><a href="{{ url_for('interview.history') }}"
+             class="{{ 'active' if request.endpoint == 'interview.history' }}">History</a></li>
+      <li><a href="{{ url_for('auth.profile') }}"
+             class="{{ 'active' if request.endpoint == 'auth.profile' }}">Profile</a></li>
+      <li><a href="{{ url_for('auth.logout') }}" class="btn-nav">Logout</a></li>
+    {% else %}
+      <li><a href="{{ url_for('auth.login') }}">Login</a></li>
+      <li><a href="{{ url_for('auth.register') }}" class="btn-nav">Get Started</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endblock %}
+
+<!-- ── Flash Messages ──────────────────────────────────────── -->
+<div class="flash-container">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="flash-msg {{ category }}">
+        <span>{% if category == 'success' %}✓{% elif category == 'error' %}✕{% elif category == 'warning' %}⚠{% else %}ℹ{% endif %}</span>
+        <span>{{ message }}</span>
+      </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<!-- ── Page Content ────────────────────────────────────────── -->
+<div class="page-wrapper">
+  {% block content %}{% endblock %}
+</div>
+
+<!-- ── Global JS ──────────────────────────────────────────── -->
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block extra_js %}{% endblock %}
+
+<script>
+  // Mobile nav button show/hide
+  const menuToggle = document.getElementById("menuToggle");
+  if (window.innerWidth <= 768 && menuToggle) {
+    menuToggle.style.display = "block";
+  }
+  window.addEventListener("resize", () => {
+    if (menuToggle) menuToggle.style.display = window.innerWidth <= 768 ? "block" : "none";
+  });
+</script>
+</body>
+</html>

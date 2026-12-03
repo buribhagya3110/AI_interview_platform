@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Interview Room — InterviewAI{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/interview.css') }}"/>
+{% endblock %}
+
+{% block content %}
+<div class="container-md" style="padding-top:2rem;padding-bottom:4rem">
+
+  <!-- ── Top Bar ───────────────────────────────────────────────── -->
+  <div style="display:flex;align-items:center;justify-content:space-between;
+              flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem">
+    <div>
+      <div style="font-size:0.78rem;font-weight:700;color:var(--text-muted);
+                  text-transform:uppercase;letter-spacing:0.05em;margin-bottom:3px">
+        Live Interview
+      </div>
+      <div style="display:flex;align-items:center;gap:0.6rem">
+        <span class="tag tag-blue">{{ interview.domain }}</span>
+        {% if interview.difficulty == 'Easy' %}
+          <span class="tag tag-green">Easy</span>
+        {% elif interview.difficulty == 'Medium' %}
+          <span class="tag tag-orange">Medium</span>
+        {% else %}
+          <span class="tag tag-red">Hard</span>
+        {% endif %}
+      </div>
+    </div>
+    <a href="{{ url_for('main.dashboard') }}" class="btn btn-secondary btn-sm"
+       onclick="return confirm('Exit interview? Progress will be lost.')">
+      ✕ Exit
+    </a>
+  </div>
+
+  <!-- ── Progress ─────────────────────────────────────────────── -->
+  <div class="interview-progress">
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill" style="width:20%"></div>
+    </div>
+    <span class="progress-label" id="progressLabel">1 / 5</span>
+  </div>
+
+  <!-- ── Interviewer Bar ───────────────────────────────────────── -->
+  <div class="interviewer-bar">
+    <div class="interviewer-avatar" id="interviewerAvatar">🤖</div>
+    <div>
+      <div style="font-weight:700;font-size:0.9rem;color:var(--text-primary)">
+        AI Interviewer
+      </div>
+      <div style="font-size:0.78rem;color:var(--text-muted)">
+        Reading question aloud…
+      </div>
+    </div>
+    <button class="tts-toggle" onclick="toggleTTS()" id="ttsToggle"
+            style="margin-left:auto;background:none;border:none;cursor:pointer;
+                   font-size:0.82rem;color:var(--text-muted);font-family:var(--font-body);
+                   display:flex;align-items:center;gap:4px">
+      🔊 Voice On
+    </button>
+  </div>
+
+  <!-- ── Question Card ─────────────────────────────────────────── -->
+  <div class="question-card">
+    <div class="question-number" id="questionNumber">Q1</div>
+    <p class="question-text" id="questionText">Loading question…</p>
+  </div>
+
+  <!-- ── Answer Section ────────────────────────────────────────── -->
+  <div class="glass-card mb-3">
+    <div style="display:flex;align-items:center;justify-content:space-between;
+                flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem">
+      <h4 style="font-size:0.95rem">Your Answer</h4>
+
+      <!-- Mode Tabs -->
+      <div class="answer-mode-tabs">
+        <button class="mode-tab active" data-mode="typed"
+                onclick="switchMode('typed')">
+          ⌨ Type
+        </button>
+        <button class="mode-tab" data-mode="voice"
+                onclick="switchMode('voice')">
+          🎤 Voice
+        </button>
+      </div>
+    </div>
+
+    <!-- Typed Answer Pane -->
+    <div id="typedPane">
+      <textarea class="answer-textarea" id="answerTextarea"
+                placeholder="Type your answer here. Be as detailed as you can — mention key concepts, examples, and trade-offs…"></textarea>
+    </div>
+
+    <!-- Voice Answer Pane -->
+    <div id="voicePane" class="hidden">
+      <div class="voice-panel">
+        <button class="mic-button" id="micButton" onclick="toggleRecording()"
+                title="Click to start/stop recording">
+          🎤
+        </button>
+        <span class="voice-status" id="micStatus">Click mic to start recording</span>
+        <div class="voice-transcript" id="voiceTranscript">
+          Your speech will appear here as you speak…
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Evaluation Panel (hidden until answer submitted) ─────── -->
+  <div id="evalPanel" class="eval-panel hidden mb-3">
+    <!-- Populated by interview.js renderEvaluation() -->
+  </div>
+
+  <!-- ── Navigation Buttons ────────────────────────────────────── -->
+  <div class="question-nav">
+    <button class="btn btn-secondary" id="prevBtn" onclick="goPrev()" disabled>
+      ← Previous
+    </button>
+
+    <button class="btn btn-primary" id="submitBtn" onclick="submitAnswer()">
+      ✓ Submit &amp; Evaluate
+    </button>
+
+    <button class="btn btn-secondary hidden" id="nextBtn" onclick="goNext()">
+      Next →
+    </button>
+
+    <button class="btn btn-success hidden" id="finishBtn" onclick="finishInterview()">
+      🏁 Finish Interview
+    </button>
+  </div>
+
+</div><!-- /container-md -->
+
+<!-- Interview JS -->
+<script src="{{ url_for('static', filename='js/interview.js') }}"></script>
+<script>
+  // Serialise questions from Jinja → JS
+  const questions = {{ interview.questions | tojson }};
+  const interviewId = "{{ interview_id }}";
+  document.addEventListener('DOMContentLoaded', () => {
+    initInterview(interviewId, questions);
+  });
+</script>
+{% endblock %}

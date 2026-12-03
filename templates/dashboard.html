@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — InterviewAI{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}"/>
+{% endblock %}
+
+{% block content %}
+<div class="container section">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <div class="dash-header">
+    <div class="flex-between" style="flex-wrap:wrap;gap:1rem">
+      <div>
+        <p class="dash-greeting">Welcome back</p>
+        <h1 class="dash-title">
+          {{ current_user.full_name or current_user.username }}
+          <span>👋</span>
+        </h1>
+        <p class="dash-subtitle">
+          {% if total == 0 %}
+            No interviews yet — take your first one now!
+          {% else %}
+            You have completed {{ total }} interview{{ 's' if total != 1 }}.
+          {% endif %}
+        </p>
+      </div>
+      <a href="{{ url_for('interview.new_interview') }}" class="btn btn-primary btn-lg">
+        + New Interview
+      </a>
+    </div>
+  </div>
+
+  <!-- ── Stat Cards ───────────────────────────────────────────── -->
+  <div class="stats-row">
+
+    <div class="stat-card">
+      <div class="stat-icon blue" style="background:rgba(59,130,246,0.15)">📋</div>
+      <div class="stat-value" id="statTotal">0</div>
+      <div class="stat-label">Total Interviews</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon purple" style="background:rgba(167,139,250,0.15)">⭐</div>
+      <div class="stat-value" id="statAvg">0</div>
+      <div class="stat-label">Average Score</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon green" style="background:rgba(52,211,153,0.15)">🏆</div>
+      <div class="stat-value" id="statBest">0</div>
+      <div class="stat-label">Best Score</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon orange" style="background:rgba(251,146,60,0.15)">📅</div>
+      <div class="stat-value" id="statWeek">0</div>
+      <div class="stat-label">This Week</div>
+    </div>
+
+  </div>
+
+  <!-- ── Charts ───────────────────────────────────────────────── -->
+  {% if total > 0 %}
+  <div class="charts-row">
+
+    <div class="chart-container">
+      <div class="chart-title">📈 Score Trend</div>
+      <div class="chart-canvas-wrap">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-container">
+      <div class="chart-title">🗂 Domain Breakdown</div>
+      <div class="chart-canvas-wrap">
+        <canvas id="domainChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+  {% endif %}
+
+  <!-- ── Recent Interviews ─────────────────────────────────────── -->
+  <div class="recent-section">
+    <div class="section-header">
+      <h3>Recent Interviews</h3>
+      <a href="{{ url_for('interview.history') }}" class="btn btn-secondary btn-sm">
+        View All →
+      </a>
+    </div>
+
+    {% if recent %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Domain</th>
+          <th>Difficulty</th>
+          <th>Overall Score</th>
+          <th>Technical</th>
+          <th>Communication</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for iv in recent %}
+        {% set scores = iv.get('session_scores', {}) %}
+        {% set overall = scores.get('avg_overall', 0) | int %}
+        <tr>
+          <td>
+            <span class="tag tag-blue">{{ iv.domain }}</span>
+          </td>
+          <td>
+            {% if iv.difficulty == 'Easy' %}
+              <span class="tag tag-green">Easy</span>
+            {% elif iv.difficulty == 'Medium' %}
+              <span class="tag tag-orange">Medium</span>
+            {% else %}
+              <span class="tag tag-red">Hard</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="score-badge {{ 'high' if overall >= 75 else ('mid' if overall >= 50 else 'low') }}">
+              {{ overall }}/100
+            </span>
+          </td>
+          <td style="color:var(--text-secondary)">{{ scores.get('avg_technical', 0) | int }}</td>
+          <td style="color:var(--text-secondary)">{{ scores.get('avg_communication', 0) | int }}</td>
+          <td style="color:var(--text-muted);font-size:0.82rem">
+            {{ iv.created_at.strftime('%d %b %Y') if iv.created_at else '—' }}
+          </td>
+          <td>
+            <a href="{{ url_for('interview.results', interview_id=iv['_id']) }}"
+               class="btn btn-secondary btn-sm">Results</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="padding:3rem;text-align:center">
+      <div style="font-size:3rem;margin-bottom:1rem">🎯</div>
+      <h3 style="margin-bottom:0.5rem">No interviews yet</h3>
+      <p class="text-muted mb-3">Start your first practice session to see results here.</p>
+      <a href="{{ url_for('interview.new_interview') }}" class="btn btn-primary">
+        Start Interview
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+</div><!-- /container -->
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+<script>
+  // Animate stat counters
+  document.addEventListener('DOMContentLoaded', () => {
+    animateCount(document.getElementById('statTotal'), {{ total }});
+    animateCount(document.getElementById('statAvg'),   {{ avg_score }});
+    animateCount(document.getElementById('statBest'),  {{ best_score }});
+    animateCount(document.getElementById('statWeek'),  {{ this_week }});
+
+    {% if total > 0 %}
+    // Trend chart
+    renderTrendChart(
+      'trendChart',
+      {{ trend_labels | tojson }},
+      {{ trend_scores | tojson }}
+    );
+
+    // Domain doughnut
+    renderDomainChart(
+      'domainChart',
+      {{ domain_counts | tojson }}
+    );
+    {% endif %}
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}InterviewAI — Ace Your Tech Interview{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<section style="min-height:92vh;display:flex;align-items:center;position:relative;overflow:hidden">
+
+  <!-- Background glow blobs -->
+  <div style="position:absolute;width:600px;height:600px;border-radius:50%;
+              background:radial-gradient(circle,rgba(59,130,246,0.12) 0%,transparent 70%);
+              top:-100px;right:-100px;pointer-events:none;"></div>
+  <div style="position:absolute;width:400px;height:400px;border-radius:50%;
+              background:radial-gradient(circle,rgba(167,139,250,0.10) 0%,transparent 70%);
+              bottom:-50px;left:-50px;pointer-events:none;"></div>
+
+  <div class="container" style="position:relative;z-index:1;padding:4rem 1.5rem">
+    <div style="max-width:680px">
+      <div style="display:inline-flex;align-items:center;gap:8px;padding:0.4rem 1rem;
+                  background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.25);
+                  border-radius:999px;font-size:0.8rem;font-weight:700;color:var(--accent-light);
+                  letter-spacing:0.04em;margin-bottom:1.5rem">
+        🤖 &nbsp;Powered by Google Gemini AI
+      </div>
+
+      <h1 style="margin-bottom:1.25rem">
+        Master Your Next<br>
+        <span style="background:linear-gradient(135deg,#3b82f6,#a78bfa);
+                     -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+                     background-clip:text">Tech Interview</span>
+      </h1>
+
+      <p style="font-size:1.1rem;color:var(--text-secondary);max-width:540px;
+                line-height:1.75;margin-bottom:2rem">
+        Practice with AI-generated questions across 7 domains, get instant feedback on your answers, and track your progress — all in one platform.
+      </p>
+
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:3rem">
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">
+          🚀 Start Practising Free
+        </a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-secondary btn-lg">
+          Login
+        </a>
+      </div>
+
+      <!-- Social proof / stats -->
+      <div style="display:flex;gap:2rem;flex-wrap:wrap">
+        {% for stat in [("7", "Tech Domains"), ("3", "Difficulty Levels"), ("AI", "Instant Feedback"), ("PDF", "Reports")] %}
+        <div>
+          <div style="font-family:var(--font-display);font-size:1.6rem;font-weight:800;
+                      color:var(--text-primary)">{{ stat[0] }}</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);font-weight:600;
+                      text-transform:uppercase;letter-spacing:0.05em">{{ stat[1] }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="section" style="background:rgba(255,255,255,0.015);border-top:1px solid var(--glass-border)">
+  <div class="container">
+    <div class="text-center mb-4">
+      <h2>Everything You Need to Prepare</h2>
+      <p class="mt-1">A complete AI-powered interview training toolkit</p>
+    </div>
+
+    <div class="grid-3 gap-3">
+      {% set features = [
+        ("🎯", "Smart Question Generation", "AI creates fresh, relevant questions tailored to your chosen domain and difficulty level every session."),
+        ("🧠", "Instant AI Evaluation", "Get detailed feedback on technical accuracy, communication clarity, and answer confidence after each response."),
+        ("🎤", "Voice or Type", "Answer by speaking naturally (speech-to-text) or typing — your choice every question."),
+        ("📊", "Progress Dashboard", "Track your improvement over time with charts, score trends, and domain breakdowns."),
+        ("📄", "Downloadable PDF Reports", "Export a professional PDF with all questions, your answers, scores, and improvement tips."),
+        ("🔒", "Secure & Private", "Your sessions are private and password-protected with bcrypt encryption."),
+      ] %}
+      {% for icon, title, desc in features %}
+      <div class="glass-card">
+        <div style="font-size:2rem;margin-bottom:0.75rem">{{ icon }}</div>
+        <h3 style="margin-bottom:0.5rem">{{ title }}</h3>
+        <p style="font-size:0.875rem">{{ desc }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Domains -->
+<section class="section">
+  <div class="container">
+    <div class="text-center mb-4">
+      <h2>7 Technical Domains</h2>
+      <p class="mt-1">Interview practice for every CS topic</p>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:0.75rem;justify-content:center">
+      {% set domains = [
+        ("🐍","Python"),("☕","Java"),("🗄️","DBMS"),("💻","Operating Systems"),
+        ("🌐","Computer Networks"),("🤖","Machine Learning"),("🕸️","Web Development")
+      ] %}
+      {% for icon, name in domains %}
+      <a href="{{ url_for('auth.register') }}"
+         style="display:inline-flex;align-items:center;gap:8px;padding:0.6rem 1.2rem;
+                background:var(--glass-bg);border:1px solid var(--glass-border);
+                border-radius:var(--radius-md);font-size:0.875rem;font-weight:600;
+                color:var(--text-secondary);transition:all var(--transition);text-decoration:none"
+         onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--text-primary)'"
+         onmouseout="this.style.borderColor='var(--glass-border)';this.style.color='var(--text-secondary)'">
+        {{ icon }} {{ name }}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="section" style="border-top:1px solid var(--glass-border)">
+  <div class="container text-center">
+    <h2>Ready to Ace Your Interview?</h2>
+    <p class="mt-2 mb-4">Create a free account and start your first practice session in minutes.</p>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">
+      Get Started — It's Free
+    </a>
+  </div>
+</section>
+
+{% endblock %}
